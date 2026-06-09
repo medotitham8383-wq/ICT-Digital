@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم المعلم - إدارة منصة ICT المطورة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght=400;600;700;800;900&display=swap');
+        body { font-family: 'Cairo', sans-serif; background-color: #0b0f19; color: #f1f5f9; }
+        .custom-card { background-color: #1e293b; border-color: #334155; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-slate-200 p-4 md:p-8" id="teacherBody">
+
+    <div class="max-w-4xl mx-auto space-y-8">
+        
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl flex items-center gap-4">
+            <div class="bg-indigo-600/20 text-indigo-400 p-4 rounded-xl text-3xl"><i class="fa-solid fa-sliders"></i></div>
+            <div>
+                <h1 class="text-2xl font-bold text-white">غرفة تحكم المعلم الذكية</h1>
+                <p class="text-slate-400 text-sm mt-1">بناء المناهج الشاملة، رفع الشروحات المرئية، وإدارة بنك الأسئلة والرفع والحذف الجماعي المطور.</p>
+            </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
+            <h2 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>توليد كود سري فردي جديد لطالب</h2>
+            <div class="flex flex-col sm:flex-row gap-4 items-end">
+                <div class="flex-1 w-full">
+                    <select id="targetStudentGrade" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-3 px-4 text-white text-sm focus:outline-none">
+                        <option value="grade3">الصف الثالث الابتدائي</option>
+                        <option value="grade4">الصف الرابع الابتدائي</option>
+                        <option value="grade5">الصف الخامس الابتدائي</option>
+                        <option value="grade6">الصف السادس الابتدائي</option>
+                        <option value="prep1">الصف الأول الاعدادي</option>
+                        <option value="prep2">الصف الثاني الاعدادي</option>
+                        <option value="prep3">الصف الثالث الاعدادي</option>
+                    </select>
+                </div>
+                <button type="button" onclick="generateIndividualStudentCode()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 px-6 rounded-xl text-sm transition-all shadow-lg h-[46px]">توليد كود للطالب</button>
+            </div>
+            <div class="bg-slate-950 border border-slate-850 rounded-xl p-3 flex justify-between items-center text-sm font-mono text-emerald-400 font-bold justify-center" id="studentCodeResultBox">---</div>
+        </div>
+
+        <div class="bg-indigo-950/20 border border-indigo-500/20 rounded-2xl p-6 shadow-xl grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-indigo-400 text-xs font-bold mb-2">1. اختر الصف الدراسي المراد تعديله ومراجعته:</label>
+                <select id="filterGrade" onchange="updateLessonOptions()" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-3 px-4 text-white text-sm focus:outline-none">
+                    <option value="grade3" selected>الصف الثالث الابتدائي</option>
+                    <option value="grade4">الصف الرابع الابتدائي</option>
+                    <option value="grade5">الصف الخامس الابتدائي</option>
+                    <option value="grade6">الصف السادس الابتدائي</option>
+                    <option value="prep1">الصف الأول الاعدادي</option>
+                    <option value="prep2">الصف الثاني الاعدادي</option>
+                    <option value="prep3">الصف الثالث الاعدادي</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-indigo-400 text-xs font-bold mb-2">2. اختر المجلد الدراسي أو المراجعة المستهدفة:</label>
+                <select id="filterLesson" onchange="onFilterChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-3 px-4 text-white text-sm focus:outline-none font-semibold text-amber-400">
+                </select>
+            </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
+            <h2 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-file-image text-cyan-400"></i>رفع صورة الدرس ورابط الفيديو (أو تركها فارغة)</h2>
+            <form id="lessonContentForm" class="space-y-4">
+                <div>
+                    <label class="block text-slate-400 text-xs font-semibold mb-2">رابط صورة الشرح المباشرة (المذكرة الفورية):</label>
+                    <input type="url" id="lessonImageURL" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-cyan-500 font-mono text-left" placeholder="https://drive.google.com/uc?export=view&id=...">
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-xs font-semibold mb-2">رابط فيديو الشرح التوضيحي (YouTube):</label>
+                    <input type="url" id="lessonVideoURL" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-cyan-500 font-mono text-left" placeholder="https://www.youtube.com/watch?v=...">
+                </div>
+                <button type="submit" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 rounded-xl text-xs transition-all shadow-md">
+                    <i class="fa-solid fa-cloud-arrow-up ml-1"></i> حفظ ونشر الشروحات فوراً لهذا القسم
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-6">
+            <div class="border-b border-slate-800 pb-3 mb-4">
+                <h2 id="formTitle" class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-circle-plus text-indigo-400"></i>إضافة سؤال تقييمي جديد للقسم المحدد
+                </h2>
+            </div>
+
+            <div class="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3 mb-4">
+                <label class="block text-xs font-black text-cyan-400"><i class="fa-solid fa-code animate-pulse ml-1"></i> معالج الرفع الجماعي الفوري للأسئلة عبر مصفوفة JSON:</label>
+                <textarea id="bulkJsonInput" rows="3" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs font-mono text-cyan-300 focus:outline-none" placeholder='[{"question":"نص السؤال","options":["أ","ب","ج","د"],"correct":0,"time":30,"points":5,"isGame":false}]'></textarea>
+                <button type="button" onclick="uploadBulkQuestions()" class="w-full bg-gradient-to-r from-cyan-600 to-indigo-600 text-white font-bold py-2 rounded-xl text-xs active:scale-[0.99] transition-all">رفع مصفوفة الأسئلة المكتوبة بالكامل دفعة واحدة 🚀</button>
+            </div>
+            
+            <form id="questionForm" class="space-y-5">
+                <input type="hidden" id="editingQuestionKey" value="">
+                
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                    <label class="block text-xs font-bold text-indigo-400">تحديد وجهة عرض هذا السؤال للطالب:</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="flex items-center gap-2 bg-slate-900 border border-slate-700 p-3 rounded-xl cursor-pointer">
+                            <input type="radio" name="questionDestination" value="standard" checked class="w-4 h-4 text-indigo-600">
+                            <span class="text-xs font-semibold text-slate-200">📝 أسئلة امتحان عادي</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-slate-900 border border-slate-700 p-3 rounded-xl cursor-pointer">
+                            <input type="radio" name="questionDestination" value="game" class="w-4 h-4 text-orange-500">
+                            <span class="text-xs font-semibold text-orange-400">🎮 أسئلة للعبة التفاعلية</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <select id="questionType" onchange="toggleTypeFields()" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none">
+                        <option value="mcq">اختيار من متعدد تقليدي (4 خيارات)</option>
+                        <option value="true_false">صح وخطأ</option>
+                    </select>
+                </div>
+                <div><textarea id="questionText" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-3 px-4 text-white text-sm focus:outline-none" rows="2" placeholder="اكتب صيغة السؤال الفردي الحالي هنا..." required></textarea></div>
+                
+                <div class="space-y-3 bg-slate-950 p-4 rounded-xl border border-slate-850" id="optionsWrapper">
+                    <div id="optBox0" class="flex items-center gap-3"><input type="radio" name="correct" value="0" class="w-4 h-4 text-indigo-600" checked><input type="text" id="opt0" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2 px-4 text-white text-sm" placeholder="الخيار الأول (A)" required></div>
+                    <div id="optBox1" class="flex items-center gap-3"><input type="radio" name="correct" value="1" class="w-4 h-4 text-indigo-600"><input type="text" id="opt1" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2 px-4 text-white text-sm" placeholder="الخيار الثاني (B)" required></div>
+                    <div id="optBox2" class="flex items-center gap-3"><input type="radio" name="correct" value="2" class="w-4 h-4 text-indigo-600"><input type="text" id="opt2" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2 px-4 text-white text-sm" placeholder="الخيار الثالث (C)" required></div>
+                    <div id="optBox3" class="flex items-center gap-3"><input type="radio" name="correct" value="3" class="w-4 h-4 text-indigo-600"><input type="text" id="opt3" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2 px-4 text-white text-sm" placeholder="الخيار الرابع (D)" required></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">المؤقت الزمني للسؤال (بالثواني):</label>
+                        <input type="number" id="timeLimit" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2.5 px-4 text-white text-sm font-mono text-center" value="30" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">نقاط / درجة السؤال التقييمي:</label>
+                        <input type="number" id="questionPoints" class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2.5 px-4 text-white text-sm font-mono text-center" value="5" required>
+                    </div>
+                </div>
+
+                <div class="flex gap-3">
+                    <button type="submit" id="submitBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-3 rounded-xl transition-all shadow-lg"><span id="submitBtnText">نشر السؤال الحالي سحابياً</span></button>
+                    <button type="button" id="cancelEditBtn" onclick="cancelEditing()" class="bg-slate-800 hover:bg-slate-700 text-slate-400 py-3 px-6 rounded-xl text-sm font-semibold hidden">إلغاء التعديل</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center border-b border-slate-800 pb-3 gap-3">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-list-check text-cyan-400"></i>استعراض وإدارة بنك الأسئلة</h2>
+                
+                <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs flex-wrap gap-1">
+                    <button onclick="changeCurrentTeacherDisplayFilter('all')" id="filterBtn-all" class="px-3 py-1.5 rounded-lg font-black bg-indigo-600 text-white shadow">الكل</button>
+                    <button onclick="changeCurrentTeacherDisplayFilter('standard')" id="filterBtn-standard" class="px-3 py-1.5 rounded-lg font-bold text-slate-400">📝 اختبار قياسي</button>
+                    <button onclick="changeCurrentTeacherDisplayFilter('game')" id="filterBtn-game" class="px-3 py-1.5 rounded-lg font-bold text-slate-400">🕹️ طور اللعبة</button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 justify-end bg-slate-950/60 p-3 rounded-xl border border-slate-800 text-xs">
+                <button id="bulkDeleteSelectedBtn" onclick="deleteSelectedQuestions()" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2.5 rounded-xl font-black transition-all shadow-md hidden">
+                    <i class="fa-solid fa-trash-can ml-1"></i> حذف الأسئلة المحددة بالصناديق
+                </button>
+                <button onclick="executeBulkFilteredDeleteEngine()" class="bg-red-500/10 hover:bg-red-500 hover:text-white text-red-400 border border-red-500/20 px-4 py-2.5 rounded-xl font-bold transition-all">
+                    <i class="fa-solid fa-filter-circle-xmark"></i> حذف أسئلة الفلتر الحالي فقط
+                </button>
+                <button onclick="executeAbsoluteLessonResetEngine()" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-xl font-black transition-all shadow-md">
+                    <i class="fa-solid fa-fire-burner"></i> تفريغ كافة أسئلة الدرس (امتحان + ألعاب)
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-slate-950 border border-slate-850 rounded-xl p-4 space-y-4">
+                    <h3 class="text-md font-bold text-white border-b border-slate-800 pb-2 flex items-center justify-between">
+                        <span>أسئلة الاختيار من متعدد</span>
+                        <span id="mcqCount" class="bg-blue-500/10 text-blue-400 text-xs px-2 py-0.5 rounded-full font-mono">0</span>
+                    </h3>
+                    <div id="mcqQuestionsList" class="space-y-3 max-h-[400px] overflow-y-auto pr-1"></div>
+                </div>
+                <div class="bg-slate-950 border border-slate-850 rounded-xl p-4 space-y-4">
+                    <h3 class="text-md font-bold text-white border-b border-slate-800 pb-2 flex items-center justify-between">
+                        <span>أسئلة الصح والخطأ</span>
+                        <span id="tfCount" class="bg-emerald-500/10 text-emerald-400 text-xs px-2 py-0.5 rounded-full font-mono">0</span>
+                    </h3>
+                    <div id="tfQuestionsList" class="space-y-3 max-h-[400px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, push, set, get, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBdPtiyl2hlZ7U5IWM4gd-vHHORrKqpBJI",
+            authDomain: "ict-eleman.firebaseapp.com",
+            databaseURL: "https://ict-eleman-default-rtdb.firebaseio.com",
+            projectId: "ict-eleman",
+            storageBucket: "ict-eleman.firebasestorage.app",
+            messagingSenderId: "465727317048",
+            appId: "1:465727317048:web:c2677429ab1c05b9f1f2cd",
+            measurementId: "G-YRDX6GPW2G"
+        };
+
+        const app = initializeApp(firebaseConfig); const db = getDatabase(app);
+        let localQuestionsData = {};
+        let currentDisplayFilter = "all";
+        let bulkSelectedKeys = new Set(); 
+
+        window.updateLessonOptions = function() {
+            const selectedGrade = document.getElementById('filterGrade').value;
+            const lessonSelect = document.getElementById('filterLesson');
+            lessonSelect.innerHTML = ''; 
+
+            if (selectedGrade === 'grade3') {
+                let optionsHtml = '<optgroup label="مجلدات الصف الثالث الابتدائي" class="bg-slate-900">';
+                for(let i = 1; i <= 12; i++) { optionsHtml += `<option value="lesson${i}" ${i===1?'selected':''}>قسم الدرس ${i}</option>`; }
+                optionsHtml += '</optgroup>'; lessonSelect.innerHTML = optionsHtml;
+            }
+            else if (['grade4', 'grade5', 'grade6'].includes(selectedGrade)) {
+                lessonSelect.innerHTML = `
+                    <optgroup label="المحور الأول" class="bg-slate-900">
+                        <option value="lesson1" selected>الدرس 1 - المحور الأول</option><option value="lesson2">الدرس 2 - المحور الأول</option><option value="lesson3">الدرس 3 - المحور الأول</option>
+                        <option value="lesson4">الدرس 4 - المحور الأول</option><option value="lesson5">الدرس 5 - المحور الأول</option><option value="lesson6">الدرس 6 - المحور الأول</option>
+                        <option value="review1" class="text-emerald-400 font-bold">📝 مراجعة شاملة - المحور الأول</option>
+                    </optgroup>
+                    <optgroup label="المحور الثاني" class="bg-slate-900">
+                        <option value="lesson7">الدرس 1 - المحور الثاني</option><option value="lesson8">الدرس 2 - المحور الثاني</option><option value="lesson9">الدرس 3 - المحور الثاني</option>
+                        <option value="lesson10">الدرس 4 - المحور الثاني</option><option value="lesson11">الدرس 5 - المحور الثاني</option><option value="lesson12">الدرس 6 - المحور الثاني</option>
+                        <option value="review2" class="text-emerald-400 font-bold">🏆 مراجعة شاملة - المحور الثاني</option>
+                    </optgroup>
+                `;
+            } 
+            else if (selectedGrade === 'prep1') {
+                lessonSelect.innerHTML = `
+                    <optgroup label="منهج الصف الأول الإعدادي" class="bg-slate-900">
+                        <option value="lesson1" selected>الدرس 1: التكنولوجيا الخضراء</option><option value="lesson2">الدرس 2: التحول الرقمي</option><option value="lesson3">الدرس 3: أنظمة التشغيل</option>
+                        <option value="lesson4">الدرس 4: تثبيت وإزالة البرامج والأجهزة</option><option value="lesson5">الدرس 5: البريد الإلكتروني</option><option value="lesson6">الدرس 6: الحوسبة السحابية</option>
+                        <option value="lesson7">الدرس 7: جوجل ميت وإدارة مشروعك</option><option value="lesson8">الدرس 8: تصميم قواعد البيانات</option><option value="lesson9">الدرس 9: النماذج والاستعلامات</option>
+                        <option value="lesson10" class="text-amber-400">الدرس 10: المشروع + مراجعة عامة</option>
+                    </optgroup>
+                `;
+            }
+            else if (selectedGrade === 'prep2') {
+                lessonSelect.innerHTML = `
+                    <optgroup label="الوحدة الأولى" class="bg-slate-900">
+                        <option value="lesson1" selected>الدرس 1: الأنظمة الذكية وتغيرات المناخ</option><option value="lesson2">الدرس 2: التهديدات السيبرانية المتقدمة</option>
+                        <option value="lesson3">الدرس 3: البيانات الضخمة Big Data</option><option value="lesson4">الدرس 4: البيانات الضخمة والذكاء الاصطناعي</option>
+                        <option value="review1" class="text-emerald-400 font-bold">📝 مراجعة عامة الوحدة الأولى</option>
+                    </optgroup>
+                    <optgroup label="الوحدة الثانية" class="bg-slate-900">
+                        <option value="lesson5">الدرس 1: مبادئ تصميم واجهات شيقة</option><option value="lesson6">الدرس 2: تنسيق صفحات الويب</option>
+                        <option value="lesson7">الدرس 3: مشروعي الرقمي لمدرستي</option><option value="lesson8">الدرس 4: إنشاء موقع ويب بمساعدة AI</option>
+                        <option value="review2" class="text-emerald-400 font-bold">🏆 مراجعة عامة الوحدة الثانية</option>
+                    </optgroup>
+                `;
+            }
+            else if (selectedGrade === 'prep3') {
+                let optionsHtml = '<optgroup label="مجلدات الصف الثالث الإعدادي" class="bg-slate-900">';
+                for(let i = 1; i <= 12; i++) { optionsHtml += `<option value="lesson${i}" ${i===1?'selected':''}>قسم الدرس ${i}</option>`; }
+                optionsHtml += '</optgroup>'; lessonSelect.innerHTML = optionsHtml;
+            }
+            onFilterChange();
+        }
+
+        window.changeCurrentTeacherDisplayFilter = function(filterValue) {
+            currentDisplayFilter = filterValue;
+            document.getElementById('filterBtn-all').className = "px-3 py-1.5 rounded-lg font-bold text-slate-400";
+            document.getElementById('filterBtn-standard').className = "px-3 py-1.5 rounded-lg font-bold text-slate-400";
+            document.getElementById('filterBtn-game').className = "px-3 py-1.5 rounded-lg font-bold text-slate-400";
+            document.getElementById('filterBtn-' + filterValue).className = "px-3 py-1.5 rounded-lg font-black bg-indigo-600 text-white shadow";
+            onFilterChange();
+        }
+
+        window.generateIndividualStudentCode = async function() {
+            const selectedGrade = document.getElementById('targetStudentGrade').value;
+            const numMap = { 'grade3':3, 'grade4':4, 'grade5':5, 'grade6':6, 'prep1':7, 'prep2':8, 'prep3':9 };
+            const randomNum = Math.floor(1000 + Math.random() * 9000); const generatedCode = `ICT-${numMap[selectedGrade] || 0}-${randomNum}`;
+            try { await set(ref(db, `individual_student_codes/${generatedCode}`), { grade: selectedGrade, status: "active" }); document.getElementById('studentCodeResultBox').innerText = generatedCode; alert(`تم إنشاء الكود بنجاح: ${generatedCode}`); } catch(err) { alert(err.message); }
+        }
+
+        window.toggleTypeFields = function() {
+            const type = document.getElementById('questionType').value;
+            const opt0 = document.getElementById('opt0'); const opt1 = document.getElementById('opt1'); const optBox2 = document.getElementById('optBox2'); const optBox3 = document.getElementById('optBox3');
+            if (type === 'true_false') { 
+                optBox2.classList.add('hidden'); optBox3.classList.add('hidden'); 
+                document.getElementById('opt2').removeAttribute('required'); document.getElementById('opt3').removeAttribute('required'); 
+                opt0.value = "صح"; opt1.value = "خطأ"; opt0.readOnly = true; opt1.readOnly = true; 
+            } else { 
+                optBox2.classList.remove('hidden'); optBox3.classList.remove('hidden'); 
+                document.getElementById('opt2').setAttribute('required', 'true'); document.getElementById('opt3').setAttribute('required', 'true'); 
+                opt0.value = ""; opt1.value = ""; opt0.placeholder = "الخيار الأول"; opt0.readOnly = false; opt1.readOnly = false; 
+            }
+        }
+
+        window.toggleBulkSelection = function(key) {
+            if (bulkSelectedKeys.has(key)) { bulkSelectedKeys.delete(key); } 
+            else { bulkSelectedKeys.add(key); }
+            const bulkBtn = document.getElementById('bulkDeleteSelectedBtn');
+            if (bulkSelectedKeys.size > 0) {
+                bulkBtn.classList.remove('hidden');
+                bulkBtn.innerHTML = `<i class="fa-solid fa-trash-can ml-1"></i> حذف (${bulkSelectedKeys.size}) سؤالاً محدداً بالصناديق`;
+            } else { bulkBtn.classList.add('hidden'); }
+        }
+
+        window.deleteSelectedQuestions = async function() {
+            if (!confirm(`هل أنت متأكد تماماً من حذف (${bulkSelectedKeys.size}) سؤالاً المحددة بالصناديق نهائياً؟`)) return;
+            try {
+                for (let key of bulkSelectedKeys) { await remove(ref(db, `questions/${key}`)); }
+                bulkSelectedKeys.clear();
+                document.getElementById('bulkDeleteSelectedBtn').classList.add('hidden');
+                onFilterChange();
+            } catch(err) { alert(err.message); }
+        }
+
+        // ⚡ ميزة الرفع الجماعي الفوري والذكي لفرز الصح والخطأ تلقائياً ⚡
+        window.uploadBulkQuestions = async function() {
+            const jsonText = document.getElementById('bulkJsonInput').value.trim();
+            const grade = document.getElementById('filterGrade').value;
+            const lesson = document.getElementById('filterLesson').value;
+            if (!jsonText || !lesson) { alert("أدخل بيانات JSON واختر الدرس أولاً من النطاق الأعلى"); return; }
+            try {
+                const questions = JSON.parse(jsonText);
+                let uploadCount = 0;
+                for (let q of questions) {
+                    let targetLesson = lesson;
+                    if (q.isGame) { targetLesson += "_game"; }
+                    
+                    let rawOptions = q.options || [];
+                    let finalOptions = ["", "", "", ""];
+                    let qType = q.type || "";
+
+                    // تعبئة الـ 4 خيارات بشكل برمجي آمن
+                    for (let i = 0; i < 4; i++) {
+                        finalOptions[i] = rawOptions[i] !== undefined ? rawOptions[i].toString().trim() : "";
+                    }
+
+                    // 🎯 كاشف نوع الأسئلة: إذا كان الخيار الأول "صح" والثاني "خطأ" يحولها تلقائياً لصح وخطأ
+                    if (!qType) {
+                        if (finalOptions[0] === "صح" && finalOptions[1] === "خطأ") {
+                            qType = "true_false";
+                        } else {
+                            qType = "mcq";
+                        }
+                    }
+
+                    const newRef = push(ref(db, "questions"));
+                    await set(newRef, {
+                        id: newRef.key, grade: grade, lesson: targetLesson,
+                        type: qType, question: q.question.trim(),
+                        options: finalOptions, correct: parseInt(q.correct) || 0,
+                        time: parseInt(q.time) || 30, points: parseInt(q.points) || 5
+                    });
+                    uploadCount++;
+                }
+                alert(`🎉 تم رفع وحفظ (${uploadCount}) سؤال جماعياً سحابياً بنجاح!`);
+                document.getElementById('bulkJsonInput').value = '';
+                onFilterChange();
+            } catch(err) { alert("خطأ في صيغة كود الـ JSON: " + err.message); }
+        }
+
+        window.onFilterChange = async function() {
+            cancelEditing(); const grade = document.getElementById('filterGrade').value; const lesson = document.getElementById('filterLesson').value; if (!lesson) return;
+            document.getElementById('lessonImageURL').value = ""; document.getElementById('lessonVideoURL').value = "";
+            bulkSelectedKeys.clear(); document.getElementById('bulkDeleteSelectedBtn').classList.add('hidden');
+
+            try {
+                const lessonSnapshot = await get(ref(db, `lessons_content/${grade}/${lesson}`));
+                if (lessonSnapshot.exists()) { 
+                    const lData = lessonSnapshot.val(); 
+                    document.getElementById('lessonImageURL').value = lData.imageURL || "";
+                    document.getElementById('lessonVideoURL').value = lData.videoURL || "";
+                }
+
+                const snapshot = await get(ref(db, "questions")); 
+                const mcqList = document.getElementById('mcqQuestionsList'); const tfList = document.getElementById('tfQuestionsList'); 
+                mcqList.innerHTML = ''; tfList.innerHTML = ''; localQuestionsData = {}; let mcqCount = 0; let tfCount = 0;
+                
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    Object.keys(data).forEach(key => {
+                        const q = data[key];
+                        if (q.grade === grade && (q.lesson === lesson || q.lesson === (lesson + "_game"))) {
+                            
+                            if (currentDisplayFilter === 'standard' && q.lesson.endsWith('_game')) return;
+                            if (currentDisplayFilter === 'game' && !q.lesson.endsWith('_game')) return;
+
+                            localQuestionsData[key] = q; 
+                            const card = document.createElement('div'); 
+                            card.className = "p-4 rounded-2xl bg-slate-900/60 border border-slate-700/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3";
+                            
+                            let optionsHtml = '';
+                            if (q.options && Array.isArray(q.options)) {
+                                q.options.forEach((o, i) => {
+                                    if (o && o.trim() !== "") {
+                                        optionsHtml += `<span class="text-[11px] px-2 py-0.5 rounded-md ${i === q.correct ? 'bg-emerald-500/20 text-emerald-400 font-black' : 'bg-slate-800 text-slate-400'}">${o}</span>`;
+                                    }
+                                });
+                            }
+
+                            const escapedQuestionText = q.question.replace(/'/g, "\\'").replace(/"/g, '\\"');
+                            const escapedOptionsJson = JSON.stringify(q.options || []).replace(/"/g, '&quot;');
+                            const currentTargetId = q.id ? q.id : key;
+                            const isChecked = bulkSelectedKeys.has(key) ? 'checked' : '';
+                            const isGame = q.lesson.endsWith('_game');
+
+                            card.innerHTML = `
+                                <div class="flex items-start gap-3 flex-1">
+                                    <input type="checkbox" onchange="toggleBulkSelection('${key}')" ${isChecked} class="mt-1 shrink-0 w-4 h-4 accent-indigo-500 cursor-pointer">
+                                    <div class="space-y-1 flex-1">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="text-xs font-black text-slate-400">#${q.type === 'true_false' ? (tfCount + 1) : (mcqCount + 1)}</span>
+                                            ${isGame ? '<span class="bg-amber-500/10 text-amber-400 text-[10px] px-2 py-0.5 rounded-full font-black border border-amber-500/20">🕹️ طور اللعبة</span>' : '<span class="bg-indigo-500/10 text-indigo-400 text-[10px] px-2 py-0.5 rounded-full font-black border border-indigo-500/20">📝 اختبار قياسي</span>'}
+                                            <span class="text-xs text-slate-500 font-mono">(${q.time || 30} ثانية)</span>
+                                            <span class="bg-slate-800 text-emerald-400 text-[10px] px-2 py-0.5 rounded-full font-bold border border-slate-700">💎 ${q.points || 5} نقاط</span>
+                                        </div>
+                                        <p class="text-xs font-black text-slate-200 leading-relaxed pt-1">${q.question}</p>
+                                        <div class="flex flex-wrap gap-1.5 pt-2">${optionsHtml}</div>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2 shrink-0 self-end sm:self-center">
+                                    <button type="button" onclick="window.triggerEditMode('${currentTargetId}', '${escapedQuestionText}', ${escapedOptionsJson}, ${q.correct}, ${q.time || 30}, ${q.points || 5}, ${isGame})" class="text-amber-400 hover:text-slate-950 bg-amber-500/10 hover:bg-amber-500 p-2 rounded-xl text-xs flex items-center justify-center border border-amber-500/20 w-9 h-9" title="تعديل السؤال"><i class="fa-solid fa-pen-to-square"></i></button>
+                                    <button type="button" onclick="deleteQuestionInline('${key}')" class="text-red-500 hover:text-white bg-red-500/10 hover:bg-red-500 p-2 rounded-xl text-xs flex items-center justify-center border border-red-500/20 w-9 h-9" title="حذف السؤال"><i class="fa-solid fa-trash-can"></i></button>
+                                </div>
+                            `;
+
+                            if (q.type === 'true_false') { tfList.appendChild(card); tfCount++; } 
+                            else { mcqList.appendChild(card); mcqCount++; }
+                        }
+                    });
+                }
+                document.getElementById('mcqCount').innerText = mcqCount; document.getElementById('tfCount').innerText = tfCount;
+            } catch (err) { console.error(err); }
+        }
+
+        document.getElementById('lessonContentForm').addEventListener('submit', async (e) => {
+            e.preventDefault(); const grade = document.getElementById('filterGrade').value; const lesson = document.getElementById('filterLesson').value; const imageURL = document.getElementById('lessonImageURL').value.trim(); const videoURL = document.getElementById('lessonVideoURL').value.trim();
+            try { await set(ref(db, `lessons_content/${grade}/${lesson}`), { imageURL: imageURL, videoURL: videoURL }); alert('تم التحديث سحابياً بنجاح!'); } catch(err) { alert(err.message); }
+        });
+
+        document.getElementById('questionForm').addEventListener('submit', async (e) => {
+            e.preventDefault(); const grade = document.getElementById('filterGrade').value; let lesson = document.getElementById('filterLesson').value; const type = document.getElementById('questionType').value; const qText = document.getElementById('questionText').value; const timeLimit = document.getElementById('timeLimit').value; const pointsVal = document.getElementById('questionPoints').value; const correctAnswerIndex = document.querySelector('input[name="correct"]:checked').value; const editingKey = document.getElementById('editingQuestionKey').value;
+            
+            const destination = document.querySelector('input[name="questionDestination"]:checked').value;
+            if (destination === 'game') { lesson += "_game"; }
+
+            let options = [document.getElementById('opt0').value, document.getElementById('opt1').value, document.getElementById('opt2').value, document.getElementById('opt3').value];
+            const targetID = editingKey ? editingKey : push(ref(db, "questions")).key;
+
+            const questionObj = { id: targetID, grade: grade, lesson: lesson, type: type, question: qText.trim(), options: options, correct: parseInt(correctAnswerIndex), time: parseInt(timeLimit), points: parseInt(pointsVal) };
+            try { await set(ref(db, `questions/${targetID}`), questionObj); cancelEditing(); onFilterChange(); } catch (error) { alert(error.message); }
+        });
+
+        window.triggerEditMode = function(id, text, opts, correct, time, points, isGame) {
+            document.getElementById('editingQuestionKey').value = id; 
+            document.getElementById('questionText').value = text; 
+            document.getElementById('timeLimit').value = time || 30;
+            document.getElementById('questionPoints').value = points || 5;
+            
+            document.getElementById('opt0').value = opts[0] || ''; document.getElementById('opt1').value = opts[1] || ''; 
+            document.getElementById('opt2').value = opts[2] || ''; document.getElementById('opt3').value = opts[3] || ''; 
+            
+            document.querySelectorAll('input[name="correct"]')[correct].checked = true; 
+            document.querySelectorAll('input[name="questionDestination"]')[isGame ? 1 : 0].checked = true;
+            
+            document.getElementById('submitBtnText').innerText = "حفظ وتحديث التعديل"; document.getElementById('cancelEditBtn').classList.remove('hidden');
+            document.getElementById('formTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-400"></i> تعديل السؤال المحدد سحابياً`;
+        }
+
+        window.cancelEditing = function() { 
+            document.getElementById('editingQuestionKey').value = ""; document.getElementById('questionForm').reset(); toggleTypeFields(); 
+            document.getElementById('submitBtnText').innerText = "نشر السؤال الحالي سحابياً"; document.getElementById('cancelEditBtn').classList.add('hidden'); 
+            document.getElementById('formTitle').innerHTML = `<i class="fa-solid fa-circle-plus"></i> إضافة سؤال تقييمي جديد للقسم المحدد`;
+        }
+
+        window.deleteQuestionInline = async function(key) { if(confirm("حذف السؤال نهائياً؟")) { try { await remove(ref(db, `questions/${key}`)); onFilterChange(); } catch(err) { alert(err.message); } } }
+
+        window.executeBulkFilteredDeleteEngine = async function() {
+            const grade = document.getElementById('filterGrade').value; const lesson = document.getElementById('filterLesson').value;
+            let filterText = currentDisplayFilter === 'all' ? "كافة الأسئلة" : (currentDisplayFilter === 'standard' ? "أسئلة الامتحان القياسي فقط" : "أسئلة طور اللعبة فقط");
+            if (!confirm(`⚠️ تحذير: حذف وإزالة [ ${filterText} ] المفتوحة حالياً لهذا الدرس؟`)) return;
+            try {
+                const snapshot = await get(ref(db, "questions"));
+                if (snapshot.exists()) {
+                    const dataObj = snapshot.val();
+                    for (let key of Object.keys(dataObj)) {
+                        const q = dataObj[key];
+                        if (q.grade === grade && (q.lesson === lesson || q.lesson === (lesson + "_game"))) {
+                            const isGame = q.lesson.includes('_game');
+                            if (currentDisplayFilter === 'standard' && q.lesson.endsWith('_game')) continue;
+                            if (currentDisplayFilter === 'game' && !q.lesson.endsWith('_game')) continue;
+                            await remove(ref(db, `questions/${key}`));
+                        }
+                    }
+                    cancelEditing(); onFilterChange();
+                }
+            } catch(err) { alert(err.message); }
+        }
+
+        window.executeAbsoluteLessonResetEngine = async function() {
+            const grade = document.getElementById('filterGrade').value; const lesson = document.getElementById('filterLesson').value;
+            if (!confirm("🚨 إبادة وتصفير كافة أسئلة المجلد بالكامل؟")) return;
+            try {
+                const snapshot = await get(ref(db, "questions"));
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    for (let key of Object.keys(data)) {
+                        if (data[key].grade === grade && (data[key].lesson === lesson || data[key].lesson === (lesson + "_game"))) {
+                            await remove(ref(db, `questions/${key}`));
+                        }
+                    }
+                    alert(`💥 تم تفريغ المجلد!`);
+                    cancelEditing(); onFilterChange();
+                }
+            } catch(err) { alert(err.message); }
+        }
+
+        updateLessonOptions();
+    </script>
+</body>
+</html>
